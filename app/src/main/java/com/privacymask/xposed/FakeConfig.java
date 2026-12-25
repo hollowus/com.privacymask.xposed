@@ -25,6 +25,7 @@ public class FakeConfig {
     public final String timezoneId;
     public final String localeLang, localeCountry;
     public final String phoneNumber;
+    public final String simState;
     public final double latitude, longitude;
     public final int version;
 
@@ -43,6 +44,7 @@ public class FakeConfig {
         localeLang = sp.getString(ConfigKeys.LOCALE_LANG, "de");
         localeCountry = sp.getString(ConfigKeys.LOCALE_COUNTRY, "DE");
         phoneNumber = sp.getString(ConfigKeys.PHONE, "+491234567");
+        simState = sp.getString(ConfigKeys.SIM_STATE, "READY");
         latitude = sp.getFloat(ConfigKeys.LAT, 52.5f);
         longitude = sp.getFloat(ConfigKeys.LNG, 13.4f);
         version = sp.getInt(ConfigKeys.VERSION, 0);
