@@ -35,18 +35,18 @@ public class FakeConfig {
     private final Map<String, Boolean> hookEnabled = new HashMap<>();
 
     private FakeConfig(SharedPreferences sp) {
-        isoCountry = sp.getString(ConfigKeys.COUNTRY, "de");
-        mcc = sp.getString(ConfigKeys.MCC, "262");
-        mnc = sp.getString(ConfigKeys.MNC, "01");
+        isoCountry = sp.getString(ConfigKeys.COUNTRY, "");
+        mcc = sp.getString(ConfigKeys.MCC, "");
+        mnc = sp.getString(ConfigKeys.MNC, "");
         simOperatorName = sp.getString(ConfigKeys.SIM_OP_NAME, "");
         networkOperatorName = sp.getString(ConfigKeys.NET_OP_NAME, "");
-        timezoneId = sp.getString(ConfigKeys.TIMEZONE, "Europe/Berlin");
-        localeLang = sp.getString(ConfigKeys.LOCALE_LANG, "de");
-        localeCountry = sp.getString(ConfigKeys.LOCALE_COUNTRY, "DE");
+        timezoneId = sp.getString(ConfigKeys.TIMEZONE, "");
+        localeLang = sp.getString(ConfigKeys.LOCALE_LANG, "");
+        localeCountry = sp.getString(ConfigKeys.LOCALE_COUNTRY, "");
         phoneNumber = sp.getString(ConfigKeys.PHONE, "+491234567");
         simState = sp.getString(ConfigKeys.SIM_STATE, "READY");
-        latitude = sp.getFloat(ConfigKeys.LAT, 52.5f);
-        longitude = sp.getFloat(ConfigKeys.LNG, 13.4f);
+        latitude = sp.getFloat(ConfigKeys.LAT, 0.0f);
+        longitude = sp.getFloat(ConfigKeys.LNG, 0.0f);
         version = sp.getInt(ConfigKeys.VERSION, 0);
 
         for (HookCatalog.Hook hook : HookCatalog.allHooks()) {
