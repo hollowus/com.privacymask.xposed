@@ -22,6 +22,7 @@ public final class ConfigKeys {
     public static final String LOCALE_LANG = "locale_lang";
     public static final String LOCALE_COUNTRY = "locale_country";
     public static final String PHONE = "phone_number";
+    public static final String SIM_STATE = "sim_state";
     public static final String LAT = "latitude";
     public static final String LNG = "longitude";
     public static final String VERSION = "config_version"; // bumped on every save
@@ -43,6 +44,7 @@ public final class ConfigKeys {
     public static final String HOOK_TEL_SIM_OPERATOR_NAME = "hook_tel_sim_operator_name";
     public static final String HOOK_TEL_NETWORK_OPERATOR_NAME = "hook_tel_network_operator_name";
     public static final String HOOK_TEL_PHONE_NUMBER = "hook_tel_phone_number";
+    public static final String HOOK_TEL_SIM_STATE = "hook_tel_sim_state";
 
     // -- Subscription info (SubscriptionInfo) --
     public static final String HOOK_SUB_COUNTRY_ISO = "hook_sub_country_iso";
