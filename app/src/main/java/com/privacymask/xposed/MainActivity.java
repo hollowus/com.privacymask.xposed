@@ -41,8 +41,8 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
     /** How long to wait after the user stops typing in a text field before saving. */
     private static final long SAVE_DEBOUNCE_MS = 600;
 
-    private Spinner spinnerCountry;
-    private EditText editLat, editLng, editPhone;
+    private Spinner spinnerSimState;
+    private EditText editCountry, editLat, editLng, editPhone;
     private ViewGroup hooksContainer;
     /** One Switch per individual hook, keyed by its ConfigKeys.HOOK_* key. Built once in
      *  onCreate() from HookCatalog and reused for the whole activity lifetime. */
@@ -51,7 +51,6 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
     private TextView txtStatus;
     private WorldMapView mapView;
 
-    private List<CountryProfile> profiles;
     private XposedService service;
 
     // Guards against feedback loops / premature autosaves while we're programmatically
@@ -83,7 +82,8 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
             return insets;
         });
 
-        spinnerCountry = findViewById(R.id.spinnerCountry);
+        editCountry = findViewById(R.id.editCountry);
+        spinnerSimState = findViewById(R.id.spinnerSimState);
         editLat = findViewById(R.id.editLat);
         editLng = findViewById(R.id.editLng);
         editPhone = findViewById(R.id.editPhone);
@@ -92,11 +92,14 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         btnRandomize = findViewById(R.id.btnRandomize);
         txtStatus = findViewById(R.id.txtStatus);
 
-        profiles = CountryProfile.all();
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item);
-        for (CountryProfile p : profiles) adapter.add(p.displayName + " (" + p.isoCountry.toUpperCase(Locale.US) + ")");
-        spinnerCountry.setAdapter(adapter);
+        ArrayAdapter<String> simStateAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, new String[] {
+                "READY", "ABSENT", "PIN_REQUIRED", "PUK_REQUIRED", "NETWORK_LOCKED",
+                "NOT_READY", "PERM_DISABLED", "CARD_IO_ERROR", "CARD_RESTRICTED",
+                "UNKNOWN", "LOADED"
+        });
+        simStateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerSimState.setAdapter(simStateAdapter);
 
         buildHookSwitches();
         wireUpAutoSave();
@@ -202,13 +205,17 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
                 scheduleDebouncedSave();
             }
         };
+        editCountry.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { if (!loading) scheduleDebouncedSave(); }
+        });
         editLat.addTextChangedListener(autoSaveWatcher);
         editLng.addTextChangedListener(autoSaveWatcher);
         editPhone.addTextChangedListener(autoSaveWatcher);
 
-        spinnerCountry.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+        spinnerSimState.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (!loading) saveAndApply();
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
@@ -249,7 +256,8 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
     }
 
     private void setControlsEnabled(boolean enabled) {
-        spinnerCountry.setEnabled(enabled);
+        editCountry.setEnabled(enabled);
+        spinnerSimState.setEnabled(enabled);
         editLat.setEnabled(enabled);
         editLng.setEnabled(enabled);
         editPhone.setEnabled(enabled);
@@ -264,11 +272,12 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         loading = true;
         SharedPreferences sp = service.getRemotePreferences(ConfigKeys.GROUP);
         String iso = sp.getString(ConfigKeys.COUNTRY, "de");
-        for (int i = 0; i < profiles.size(); i++) {
-            if (profiles.get(i).isoCountry.equalsIgnoreCase(iso)) {
-                spinnerCountry.setSelection(i);
-                break;
-            }
+        editCountry.setText(iso);
+        String simState = sp.getString(ConfigKeys.SIM_STATE, "READY");
+        String[] states = {"READY", "ABSENT", "PIN_REQUIRED", "PUK_REQUIRED", "NETWORK_LOCKED",
+                "NOT_READY", "PERM_DISABLED", "CARD_IO_ERROR", "CARD_RESTRICTED", "UNKNOWN", "LOADED"};
+        for (int i = 0; i < states.length; i++) {
+            if (states[i].equals(simState)) { spinnerSimState.setSelection(i); break; }
         }
 
         double lat = sp.getFloat(ConfigKeys.LAT, 52.5f);
@@ -301,20 +310,31 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         if (service == null || loading) return;
 
         SharedPreferences.Editor e = service.getRemotePreferences(ConfigKeys.GROUP).edit();
-        CountryProfile selected = profiles.get(spinnerCountry.getSelectedItemPosition());
-        e.putString(ConfigKeys.COUNTRY, selected.isoCountry);
-        e.putString(ConfigKeys.MCC, selected.mcc);
-        e.putString(ConfigKeys.MNC, selected.mnc);
-        e.putString(ConfigKeys.SIM_OP_NAME, selected.simOperatorName);
-        e.putString(ConfigKeys.NET_OP_NAME, selected.networkOperatorName);
-        e.putString(ConfigKeys.TIMEZONE, selected.timezoneId);
-        e.putString(ConfigKeys.LOCALE_LANG, selected.localeLanguage);
-        e.putString(ConfigKeys.LOCALE_COUNTRY, selected.localeCountry);
+        String iso = editCountry.getText().toString().trim();
+        if (!iso.matches("(?i)[a-z]{2}")) {
+            txtStatus.setText("Enter a valid two-letter ISO country code (for example: ID).");
+            return;
+        }
+        iso = iso.toLowerCase(Locale.US);
+        e.putString(ConfigKeys.COUNTRY, iso);
+        CountryProfile selected = findProfile(iso);
+        if (selected != null) {
+            e.putString(ConfigKeys.MCC, selected.mcc);
+            e.putString(ConfigKeys.MNC, selected.mnc);
+            e.putString(ConfigKeys.SIM_OP_NAME, selected.simOperatorName);
+            e.putString(ConfigKeys.NET_OP_NAME, selected.networkOperatorName);
+            e.putString(ConfigKeys.TIMEZONE, selected.timezoneId);
+            e.putString(ConfigKeys.LOCALE_LANG, selected.localeLanguage);
+            e.putString(ConfigKeys.LOCALE_COUNTRY, selected.localeCountry);
+        } else {
+            e.putString(ConfigKeys.LOCALE_COUNTRY, iso.toUpperCase(Locale.US));
+        }
+        e.putString(ConfigKeys.SIM_STATE, String.valueOf(spinnerSimState.getSelectedItem()));
 
         Double lat = parseOrNull(editLat.getText().toString());
         Double lng = parseOrNull(editLng.getText().toString());
-        e.putFloat(ConfigKeys.LAT, lat != null ? lat.floatValue() : (float) selected.randomLat(new Random()));
-        e.putFloat(ConfigKeys.LNG, lng != null ? lng.floatValue() : (float) selected.randomLng(new Random()));
+        e.putFloat(ConfigKeys.LAT, lat != null ? lat.floatValue() : (float) (selected != null ? selected.randomLat(new Random()) : 0.0));
+        e.putFloat(ConfigKeys.LNG, lng != null ? lng.floatValue() : (float) (selected != null ? selected.randomLng(new Random()) : 0.0));
 
         e.putString(ConfigKeys.PHONE, editPhone.getText().toString().trim());
 
@@ -328,6 +348,13 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         String time = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         txtStatus.setText("Saved at " + time + ". Already-running target apps need a manual "
                 + "force-stop + reopen (or reboot) to pick this up.");
+    }
+
+    private CountryProfile findProfile(String iso) {
+        for (CountryProfile profile : CountryProfile.all()) {
+            if (profile.isoCountry.equalsIgnoreCase(iso)) return profile;
+        }
+        return null;
     }
 
     private static Double parseOrNull(String s) {
