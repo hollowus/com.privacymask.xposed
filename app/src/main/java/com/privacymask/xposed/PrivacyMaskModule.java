@@ -137,6 +137,13 @@ public class PrivacyMaskModule extends XposedModule {
             hookSafe(() -> hook(TelephonyManager.class.getDeclaredMethod("getNetworkOperatorName"))
                     .intercept(chain -> cfg.networkOperatorName));
         }
+        if (cfg.isHookEnabled(ConfigKeys.HOOK_TEL_SIM_STATE)) {
+            final int fakeSimState = simStateValue(cfg.simState);
+            hookSafe(() -> hook(TelephonyManager.class.getDeclaredMethod("getSimState"))
+                    .intercept(chain -> fakeSimState));
+            hookSafe(() -> hook(TelephonyManager.class.getDeclaredMethod("getSimState", int.class))
+                    .intercept(chain -> fakeSimState));
+        }
         if (cfg.isHookEnabled(ConfigKeys.HOOK_TEL_PHONE_NUMBER)) {
             hookSafe(() -> hook(TelephonyManager.class.getDeclaredMethod("getLine1Number"))
                     .intercept(chain -> cfg.phoneNumber));
@@ -149,6 +156,20 @@ public class PrivacyMaskModule extends XposedModule {
     // getters directly means we don't have to intercept/rebuild the list itself, and it
     // covers every caller that walks that list regardless of how they obtained it.
     // -----------------------------------------------------------------
+    private static int simStateValue(String state) {
+        if ("ABSENT".equals(state)) return TelephonyManager.SIM_STATE_ABSENT;
+        if ("PIN_REQUIRED".equals(state)) return TelephonyManager.SIM_STATE_PIN_REQUIRED;
+        if ("PUK_REQUIRED".equals(state)) return TelephonyManager.SIM_STATE_PUK_REQUIRED;
+        if ("NETWORK_LOCKED".equals(state)) return TelephonyManager.SIM_STATE_NETWORK_LOCKED;
+        if ("NOT_READY".equals(state)) return TelephonyManager.SIM_STATE_NOT_READY;
+        if ("PERM_DISABLED".equals(state)) return TelephonyManager.SIM_STATE_PERM_DISABLED;
+        if ("CARD_IO_ERROR".equals(state)) return TelephonyManager.SIM_STATE_CARD_IO_ERROR;
+        if ("CARD_RESTRICTED".equals(state)) return TelephonyManager.SIM_STATE_CARD_RESTRICTED;
+        if ("LOADED".equals(state)) return TelephonyManager.SIM_STATE_LOADED;
+        if ("UNKNOWN".equals(state)) return TelephonyManager.SIM_STATE_UNKNOWN;
+        return TelephonyManager.SIM_STATE_READY;
+    }
+
     private void hookSubscriptionInfo(FakeConfig cfg) {
         boolean hasStringVariants = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
 
