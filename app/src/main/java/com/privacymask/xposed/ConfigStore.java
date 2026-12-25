@@ -2,7 +2,6 @@ package com.privacymask.xposed;
 
 import android.content.SharedPreferences;
 
-import java.util.List;
 import java.util.Random;
 
 /**
@@ -26,22 +25,18 @@ public final class ConfigStore {
     /** Picks a brand-new random identity (used by the "Generate a new random identity" button). */
     public static void randomize(SharedPreferences prefs) {
         Random r = new Random();
-        List<CountryProfile> all = CountryProfile.all();
-        CountryProfile p = all.get(r.nextInt(all.size()));
+        double latitude = -60.0 + r.nextDouble() * 120.0;
+        double longitude = -180.0 + r.nextDouble() * 360.0;
+        StringBuilder phone = new StringBuilder("+");
+        for (int i = 0; i < 11; i++) phone.append(r.nextInt(10));
 
+        // Randomize only generic values. Country, carrier, MCC/MNC, timezone and locale
+        // remain entirely user-controlled and are never populated from bundled profiles.
         prefs.edit()
-                .putString(ConfigKeys.COUNTRY, p.isoCountry)
-                .putString(ConfigKeys.MCC, p.mcc)
-                .putString(ConfigKeys.MNC, p.mnc)
-                .putString(ConfigKeys.SIM_OP_NAME, p.simOperatorName)
-                .putString(ConfigKeys.NET_OP_NAME, p.networkOperatorName)
-                .putString(ConfigKeys.TIMEZONE, p.timezoneId)
-                .putString(ConfigKeys.LOCALE_LANG, p.localeLanguage)
-                .putString(ConfigKeys.LOCALE_COUNTRY, p.localeCountry)
-                .putString(ConfigKeys.PHONE, p.randomPhoneNumber(r))
+                .putString(ConfigKeys.PHONE, phone.toString())
                 .putString(ConfigKeys.SIM_STATE, "READY")
-                .putFloat(ConfigKeys.LAT, (float) p.randomLat(r))
-                .putFloat(ConfigKeys.LNG, (float) p.randomLng(r))
+                .putFloat(ConfigKeys.LAT, (float) latitude)
+                .putFloat(ConfigKeys.LNG, (float) longitude)
                 .apply();
         bumpVersion(prefs);
     }
