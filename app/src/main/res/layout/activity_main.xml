@@ -37,6 +37,31 @@
             android:inputType="textCapCharacters"
             android:maxLength="2" />
 
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Mobile country code (MCC):" />
+        <EditText android:id="@+id/editMcc" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. 510" android:inputType="number" android:maxLength="3" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Mobile network code (MNC):" />
+        <EditText android:id="@+id/editMnc" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. 10" android:inputType="number" android:maxLength="3" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="SIM carrier name:" />
+        <EditText android:id="@+id/editSimOperator" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. Telkomsel" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Network operator name:" />
+        <EditText android:id="@+id/editNetworkOperator" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. Telkomsel" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Timezone ID:" />
+        <EditText android:id="@+id/editTimezone" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. Asia/Jakarta" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Locale language:" />
+        <EditText android:id="@+id/editLocaleLanguage" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="e.g. id" android:maxLength="2" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
