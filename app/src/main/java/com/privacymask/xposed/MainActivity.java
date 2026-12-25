@@ -29,10 +29,8 @@ import androidx.core.view.WindowInsetsCompat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Random;
 
 import io.github.libxposed.service.XposedService;
 
@@ -42,7 +40,7 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
     private static final long SAVE_DEBOUNCE_MS = 600;
 
     private Spinner spinnerSimState;
-    private EditText editCountry, editLat, editLng, editPhone;
+    private EditText editCountry, editMcc, editMnc, editSimOperator, editNetworkOperator, editTimezone, editLocaleLanguage, editLat, editLng, editPhone;
     private ViewGroup hooksContainer;
     /** One Switch per individual hook, keyed by its ConfigKeys.HOOK_* key. Built once in
      *  onCreate() from HookCatalog and reused for the whole activity lifetime. */
@@ -83,6 +81,12 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         });
 
         editCountry = findViewById(R.id.editCountry);
+        editMcc = findViewById(R.id.editMcc);
+        editMnc = findViewById(R.id.editMnc);
+        editSimOperator = findViewById(R.id.editSimOperator);
+        editNetworkOperator = findViewById(R.id.editNetworkOperator);
+        editTimezone = findViewById(R.id.editTimezone);
+        editLocaleLanguage = findViewById(R.id.editLocaleLanguage);
         spinnerSimState = findViewById(R.id.spinnerSimState);
         editLat = findViewById(R.id.editLat);
         editLng = findViewById(R.id.editLng);
@@ -205,11 +209,18 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
                 scheduleDebouncedSave();
             }
         };
-        editCountry.addTextChangedListener(new TextWatcher() {
+        TextWatcher identityWatcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) { if (!loading) scheduleDebouncedSave(); }
-        });
+        };
+        editCountry.addTextChangedListener(identityWatcher);
+        editMcc.addTextChangedListener(identityWatcher);
+        editMnc.addTextChangedListener(identityWatcher);
+        editSimOperator.addTextChangedListener(identityWatcher);
+        editNetworkOperator.addTextChangedListener(identityWatcher);
+        editTimezone.addTextChangedListener(identityWatcher);
+        editLocaleLanguage.addTextChangedListener(identityWatcher);
         editLat.addTextChangedListener(autoSaveWatcher);
         editLng.addTextChangedListener(autoSaveWatcher);
         editPhone.addTextChangedListener(autoSaveWatcher);
@@ -257,6 +268,12 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
 
     private void setControlsEnabled(boolean enabled) {
         editCountry.setEnabled(enabled);
+        editMcc.setEnabled(enabled);
+        editMnc.setEnabled(enabled);
+        editSimOperator.setEnabled(enabled);
+        editNetworkOperator.setEnabled(enabled);
+        editTimezone.setEnabled(enabled);
+        editLocaleLanguage.setEnabled(enabled);
         spinnerSimState.setEnabled(enabled);
         editLat.setEnabled(enabled);
         editLng.setEnabled(enabled);
@@ -271,8 +288,14 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
     private void loadFromPrefs() {
         loading = true;
         SharedPreferences sp = service.getRemotePreferences(ConfigKeys.GROUP);
-        String iso = sp.getString(ConfigKeys.COUNTRY, "de");
+        String iso = sp.getString(ConfigKeys.COUNTRY, "");
         editCountry.setText(iso);
+        editMcc.setText(sp.getString(ConfigKeys.MCC, ""));
+        editMnc.setText(sp.getString(ConfigKeys.MNC, ""));
+        editSimOperator.setText(sp.getString(ConfigKeys.SIM_OP_NAME, ""));
+        editNetworkOperator.setText(sp.getString(ConfigKeys.NET_OP_NAME, ""));
+        editTimezone.setText(sp.getString(ConfigKeys.TIMEZONE, ""));
+        editLocaleLanguage.setText(sp.getString(ConfigKeys.LOCALE_LANG, ""));
         String simState = sp.getString(ConfigKeys.SIM_STATE, "READY");
         String[] states = {"READY", "ABSENT", "PIN_REQUIRED", "PUK_REQUIRED", "NETWORK_LOCKED",
                 "NOT_READY", "PERM_DISABLED", "CARD_IO_ERROR", "CARD_RESTRICTED", "UNKNOWN", "LOADED"};
@@ -310,31 +333,31 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         if (service == null || loading) return;
 
         SharedPreferences.Editor e = service.getRemotePreferences(ConfigKeys.GROUP).edit();
-        String iso = editCountry.getText().toString().trim();
+        String iso = editCountry.getText().toString().trim().toLowerCase(Locale.US);
+        String mcc = editMcc.getText().toString().trim();
+        String mnc = editMnc.getText().toString().trim();
         if (!iso.matches("(?i)[a-z]{2}")) {
             txtStatus.setText("Enter a valid two-letter ISO country code (for example: ID).");
             return;
         }
-        iso = iso.toLowerCase(Locale.US);
-        e.putString(ConfigKeys.COUNTRY, iso);
-        CountryProfile selected = findProfile(iso);
-        if (selected != null) {
-            e.putString(ConfigKeys.MCC, selected.mcc);
-            e.putString(ConfigKeys.MNC, selected.mnc);
-            e.putString(ConfigKeys.SIM_OP_NAME, selected.simOperatorName);
-            e.putString(ConfigKeys.NET_OP_NAME, selected.networkOperatorName);
-            e.putString(ConfigKeys.TIMEZONE, selected.timezoneId);
-            e.putString(ConfigKeys.LOCALE_LANG, selected.localeLanguage);
-            e.putString(ConfigKeys.LOCALE_COUNTRY, selected.localeCountry);
-        } else {
-            e.putString(ConfigKeys.LOCALE_COUNTRY, iso.toUpperCase(Locale.US));
+        if (!mcc.isEmpty() && !mcc.matches("[0-9]{3}") || !mnc.isEmpty() && !mnc.matches("[0-9]{2,3}")) {
+            txtStatus.setText("MCC must be 3 digits; MNC must be 2 or 3 digits.");
+            return;
         }
+        e.putString(ConfigKeys.COUNTRY, iso);
+        e.putString(ConfigKeys.MCC, mcc);
+        e.putString(ConfigKeys.MNC, mnc);
+        e.putString(ConfigKeys.SIM_OP_NAME, editSimOperator.getText().toString().trim());
+        e.putString(ConfigKeys.NET_OP_NAME, editNetworkOperator.getText().toString().trim());
+        e.putString(ConfigKeys.TIMEZONE, editTimezone.getText().toString().trim());
+        e.putString(ConfigKeys.LOCALE_LANG, editLocaleLanguage.getText().toString().trim());
+        e.putString(ConfigKeys.LOCALE_COUNTRY, iso.toUpperCase(Locale.US));
         e.putString(ConfigKeys.SIM_STATE, String.valueOf(spinnerSimState.getSelectedItem()));
 
         Double lat = parseOrNull(editLat.getText().toString());
         Double lng = parseOrNull(editLng.getText().toString());
-        e.putFloat(ConfigKeys.LAT, lat != null ? lat.floatValue() : (float) (selected != null ? selected.randomLat(new Random()) : 0.0));
-        e.putFloat(ConfigKeys.LNG, lng != null ? lng.floatValue() : (float) (selected != null ? selected.randomLng(new Random()) : 0.0));
+        if (lat != null) e.putFloat(ConfigKeys.LAT, lat.floatValue());
+        if (lng != null) e.putFloat(ConfigKeys.LNG, lng.floatValue());
 
         e.putString(ConfigKeys.PHONE, editPhone.getText().toString().trim());
 
@@ -348,13 +371,6 @@ public class MainActivity extends AppCompatActivity implements PrivacyMaskApp.Se
         String time = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         txtStatus.setText("Saved at " + time + ". Already-running target apps need a manual "
                 + "force-stop + reopen (or reboot) to pick this up.");
-    }
-
-    private CountryProfile findProfile(String iso) {
-        for (CountryProfile profile : CountryProfile.all()) {
-            if (profile.isoCountry.equalsIgnoreCase(iso)) return profile;
-        }
-        return null;
     }
 
     private static Double parseOrNull(String s) {
