@@ -39,6 +39,7 @@ public final class ConfigStore {
                 .putString(ConfigKeys.LOCALE_LANG, p.localeLanguage)
                 .putString(ConfigKeys.LOCALE_COUNTRY, p.localeCountry)
                 .putString(ConfigKeys.PHONE, p.randomPhoneNumber(r))
+                .putString(ConfigKeys.SIM_STATE, "READY")
                 .putFloat(ConfigKeys.LAT, (float) p.randomLat(r))
                 .putFloat(ConfigKeys.LNG, (float) p.randomLng(r))
                 .apply();
