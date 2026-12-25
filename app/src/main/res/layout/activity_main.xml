@@ -27,10 +27,24 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Fake identity country:" />
+            android:text="Fake country code (ISO 3166-1 alpha-2):" />
+
+        <EditText
+            android:id="@+id/editCountry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="ID, US, DE…"
+            android:inputType="textCapCharacters"
+            android:maxLength="2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Fake SIM state:" />
 
         <Spinner
-            android:id="@+id/spinnerCountry"
+            android:id="@+id/spinnerSimState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
