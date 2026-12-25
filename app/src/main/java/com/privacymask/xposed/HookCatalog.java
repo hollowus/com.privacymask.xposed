@@ -53,7 +53,8 @@ public final class HookCatalog {
                     new Hook(ConfigKeys.HOOK_TEL_NETWORK_OPERATOR, "Network operator MCC/MNC (getNetworkOperator)"),
                     new Hook(ConfigKeys.HOOK_TEL_SIM_OPERATOR_NAME, "SIM operator name (getSimOperatorName)"),
                     new Hook(ConfigKeys.HOOK_TEL_NETWORK_OPERATOR_NAME, "Network operator name (getNetworkOperatorName)"),
-                    new Hook(ConfigKeys.HOOK_TEL_PHONE_NUMBER, "Phone number (getLine1Number)")
+                    new Hook(ConfigKeys.HOOK_TEL_PHONE_NUMBER, "Phone number (getLine1Number)"),
+                    new Hook(ConfigKeys.HOOK_TEL_SIM_STATE, "SIM state (getSimState)")
             ),
             new Group("Subscription info (SubscriptionInfo)",
                     new Hook(ConfigKeys.HOOK_SUB_COUNTRY_ISO, "Country ISO (getCountryIso)"),
